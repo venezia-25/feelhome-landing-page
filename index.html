@@ -1,0 +1,1614 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#412A65" />
+    <link rel="icon" href="logos/feelhome.png" />
+    <title>FeelHome E-catalogues</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="FeelHome" />
+    <link rel="stylesheet" href="fonts/fonts.css" />
+    <style>
+      /* Layout: borne d'accueil plein écran — accueil groupe (logos des 5 marques) > page marque (ses catalogues) > liseuse feuilletable.
+   Charte FeelHome : violet #412A65 + blanc. Un seul univers visuel, pas de thème sombre/clair séparé. */
+      :root {
+        --violet: #412a65;
+        --violet-2: #4d3474;
+        --violet-3: #5a4182;
+        --ink: #ffffff;
+        --soft: rgba(255, 255, 255, 0.72);
+        --faint: rgba(255, 255, 255, 0.16);
+        --paper: #ffffff;
+        --ui: "Montserrat", "Helvetica Neue", Arial, sans-serif;
+        --display: "Oswald", "Arial Narrow", Arial, sans-serif;
+        --bbg: #412a65;
+        --bink: #ffffff; /* couleurs de la marque ouverte (posées en JS) */
+        color-scheme: dark;
+      }
+      .themed {
+        background: var(--bbg) !important;
+        color: var(--bink);
+        --ink: var(--bink);
+        --soft: color-mix(in srgb, var(--bink) 70%, transparent);
+        --faint: color-mix(in srgb, var(--bink) 18%, transparent);
+      }
+      .fh {
+        display: block;
+        height: 34px;
+        aspect-ratio: 1524/777;
+        background: currentColor;
+        -webkit-mask: url(logos/feelhome.png) center/contain no-repeat;
+        mask: url(logos/feelhome.png) center/contain no-repeat;
+      }
+      .brand .stripe {
+        position: absolute;
+        left: 22%;
+        right: 22%;
+        bottom: 14px;
+        height: 3px;
+        border-radius: 3px;
+        opacity: 0.9;
+      }
+      html,
+      body {
+        height: 100%;
+        overscroll-behavior: none;
+      }
+      body {
+        margin: 0;
+        background: var(--violet);
+        color: var(--ink);
+        font-family: var(--ui);
+        overflow: hidden;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 3px;
+      }
+      .view {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: env(safe-area-inset-top, 0px) 0
+          env(safe-area-inset-bottom, 0px);
+      }
+      .view[hidden] {
+        display: none !important;
+      }
+
+      /* ---------- accueil ---------- */
+      #home {
+        align-items: center;
+        justify-content: center;
+        gap: clamp(28px, 6vh, 72px);
+        padding-inline: 24px;
+        background: radial-gradient(
+          120% 90% at 50% 0%,
+          var(--violet-3) 0%,
+          var(--violet) 60%
+        );
+      }
+      #home .group {
+        width: min(460px, 56vw);
+        height: auto;
+      }
+      #home .kicker {
+        font-size: clamp(11px, 1.3vw, 15px);
+        letter-spacing: 0.42em;
+        text-transform: uppercase;
+        color: var(--soft);
+        text-align: center;
+        margin: 0;
+      }
+      .brands {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: clamp(12px, 1.6vw, 30px);
+        width: min(1720px, 100%);
+      }
+      .brand {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        aspect-ratio: 1/1.05;
+        max-width: 100%;
+        border: 0;
+        border-radius: 22px;
+        cursor: pointer;
+        padding: 22px 16px;
+        box-shadow: 0 18px 40px rgba(15, 5, 35, 0.35);
+        transition:
+          transform 0.25s,
+          box-shadow 0.25s;
+      }
+      .brand:hover,
+      .brand:active {
+        transform: translateY(-6px);
+        box-shadow: 0 26px 54px rgba(15, 5, 35, 0.5);
+      }
+      .brand img {
+        max-width: 74%;
+        max-height: 54%;
+        object-fit: contain;
+      }
+      .brand .meta {
+        font-size: clamp(10px, 0.95vw, 15px);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: inherit;
+        opacity: 0.82;
+      }
+      .brand .meta.soon {
+        opacity: 0.7;
+      }
+      #home .hint {
+        font-size: 13px;
+        letter-spacing: 0.12em;
+        color: var(--soft);
+        margin: 0;
+        text-align: center;
+      }
+      @media (max-width: 900px) {
+        .brands {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 560px) {
+        .brands {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #home {
+          justify-content: flex-start;
+          padding-top: 40px;
+          overflow: auto;
+        }
+      }
+
+      /* ---------- barres ---------- */
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 14px clamp(16px, 3vw, 40px);
+        border-bottom: 1px solid var(--faint);
+        flex-wrap: wrap;
+      }
+      .bar .logo {
+        height: 40px;
+        width: auto;
+        max-width: 180px;
+        object-fit: contain;
+      }
+      .bar .title {
+        font-family: var(--display);
+        font-weight: 300;
+        font-size: clamp(15px, 1.6vw, 20px);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        margin: 0;
+        min-width: 0;
+      }
+      .bar .spacer {
+        flex: 1;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+        border-radius: 999px;
+        background: transparent;
+        padding: 10px 18px;
+        font-size: 12px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .pill:hover,
+      .pill:active {
+        background: color-mix(in srgb, currentColor 12%, transparent);
+      }
+      .pill.solid {
+        background: var(--ink);
+        color: var(--violet);
+        border-color: var(--ink);
+      }
+
+      /* ---------- page marque ---------- */
+      #brandview .content {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 36px;
+        padding: 32px clamp(16px, 4vw, 60px);
+      }
+      #brandview .blogo {
+        height: clamp(90px, 18vh, 190px);
+        width: auto;
+        max-width: 80vw;
+        object-fit: contain;
+      }
+      .cats {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: clamp(16px, 2.4vw, 36px);
+        width: 100%;
+      }
+      .cat {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        width: min(300px, 42vw);
+      }
+      .cats.many .cat {
+        width: min(200px, 27vw);
+        gap: 10px;
+      }
+      .cats.many .cover {
+        outline: 1px solid color-mix(in srgb, var(--bink) 28%, transparent);
+      }
+      .cats.many ~ *,
+      #brandview .content:has(.cats.many) .blogo {
+        height: clamp(70px, 12vh, 130px);
+      }
+      .cats.many .cat .name {
+        font-size: clamp(12px, 1.1vw, 15px);
+      }
+      .cat {
+        cursor: pointer;
+        background: none;
+        border: 0;
+        padding: 0;
+        text-align: left;
+      }
+      .cat .cover {
+        width: 100%;
+        aspect-ratio: 993/1404;
+        object-fit: cover;
+        border-radius: 10px;
+        background: var(--paper);
+        box-shadow: 0 18px 40px rgba(20, 8, 40, 0.45);
+        transition: transform 0.25s;
+      }
+      .cat:hover .cover,
+      .cat:active .cover {
+        transform: translateY(-6px);
+      }
+      .cat .name {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: clamp(15px, 1.5vw, 19px);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .cat .pages {
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        color: var(--soft);
+        text-transform: uppercase;
+      }
+      .soonbox {
+        max-width: 560px;
+        text-align: center;
+        border: 1px solid var(--faint);
+        border-radius: 22px;
+        padding: 40px 32px;
+      }
+      .soonbox h2 {
+        font-family: var(--display);
+        font-weight: 300;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        font-size: 26px;
+        margin: 0 0 12px;
+      }
+      .soonbox p {
+        margin: 0;
+        color: var(--soft);
+        line-height: 1.6;
+      }
+
+      /* ---------- bouton télécharger (couleurs de la marque ouverte, inversées) ---------- */
+      .pill.dl {
+        background: var(--bink);
+        color: var(--bbg);
+        border-color: var(--bink);
+        text-decoration: none;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .pill.dl:hover,
+      .pill.dl:active {
+        background: var(--bink);
+        opacity: 0.86;
+      }
+      .pill.dl svg {
+        width: 17px;
+        height: 17px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .pill.dl .dl-s {
+        display: none;
+      }
+      .pill.dl[hidden] {
+        display: none !important;
+      }
+      @media (max-width: 900px) {
+        .pill.dl .dl-t {
+          display: none;
+        }
+        .pill.dl .dl-s {
+          display: inline;
+        }
+        .pill.dl {
+          padding: 10px 14px;
+        }
+      }
+      /* ---------- liseuse ---------- */
+      .secs {
+        display: flex;
+        gap: 6px 22px;
+        justify-content: center;
+        flex-wrap: wrap;
+        padding: 10px 16px 0;
+      }
+      .secs button {
+        font: 400 12px/1 var(--display);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        cursor: pointer;
+        background: none;
+        border: 0;
+        border-bottom: 1px solid transparent;
+        color: var(--soft);
+        padding: 6px 2px;
+      }
+      .secs button[aria-current="true"] {
+        color: var(--ink);
+        border-bottom-color: var(--ink);
+      }
+      @media (max-width: 700px) {
+        .secs {
+          flex-wrap: nowrap;
+          justify-content: flex-start;
+          overflow-x: auto;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+        }
+        .secs::-webkit-scrollbar {
+          display: none;
+        }
+        .secs button {
+          flex: none;
+        }
+      }
+      .stage {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        overflow: hidden;
+        position: relative;
+        z-index: 1;
+      }
+      #book {
+        width: 100%;
+        height: 100%;
+        max-width: 1200px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #book .flip {
+        box-shadow: 0 22px 50px rgba(20, 10, 5, 0.35);
+      }
+      .mview {
+        position: relative;
+        touch-action: pan-y;
+        perspective: 1600px;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .mview img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: var(--paper);
+        box-shadow: 0 18px 40px rgba(20, 8, 40, 0.5);
+        transform-origin: left center;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        transition:
+          transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1),
+          opacity 0.45s ease;
+        -webkit-user-drag: none;
+      }
+      .mview img.under {
+        z-index: 1;
+      }
+      .mview img.top {
+        z-index: 2;
+      }
+      .nav {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        padding: 8px 16px 16px;
+      }
+      .nav button {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+        background: transparent;
+        font-size: 18px;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+      .nav button:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      .count {
+        font-family: var(--display);
+        letter-spacing: 0.2em;
+        font-size: 15px;
+        min-width: 100px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      /* ---------- visionneuse produit (zoom) ---------- */
+      #zv {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        color: #fff;
+        font-family: var(--ui);
+        background: rgba(14, 11, 20, 0.9);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+        opacity: 0;
+        transition: opacity 0.26s ease;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+          env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      }
+      #zv[hidden],
+      .zv-hot[hidden],
+      .zv-tip[hidden],
+      .zv-fiche[hidden] {
+        display: none !important;
+      }
+      #zv.on {
+        opacity: 1;
+      }
+      #zv.closing .zv-frame {
+        transform: scale(0.94) !important;
+        transition: transform 0.26s ease !important;
+      }
+      .zv-top {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 14px max(16px, env(safe-area-inset-left, 0px)) 10px;
+        position: relative;
+        z-index: 2;
+      }
+      .zv-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .zv-cat {
+        font-family: var(--display);
+        font-weight: 300;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        font-size: 15px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .zv-count {
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.62);
+        font-variant-numeric: tabular-nums;
+      }
+      .zv-tools {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .zv-pct {
+        min-width: 58px;
+        text-align: center;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+        color: rgba(255, 255, 255, 0.8);
+      }
+      .zv-b,
+      .zv-nav {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: rgba(255, 255, 255, 0.06);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        padding: 0;
+        transition:
+          background 0.2s,
+          border-color 0.2s,
+          opacity 0.2s;
+      }
+      .zv-b:hover,
+      .zv-nav:hover {
+        background: rgba(255, 255, 255, 0.16);
+        border-color: rgba(255, 255, 255, 0.6);
+      }
+      .zv-b:focus-visible,
+      .zv-nav:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 3px;
+      }
+      .zv-b:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      .zv-b svg,
+      .zv-nav svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .zv-close {
+        width: 52px;
+        height: 52px;
+        margin-left: 8px;
+        background: #fff;
+        color: #16121c;
+        border-color: #fff;
+      }
+      .zv-close:hover {
+        background: #fff;
+        opacity: 0.85;
+      }
+      .zv-close svg {
+        width: 22px;
+        height: 22px;
+        stroke-width: 2;
+      }
+      .zv-stage {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        touch-action: none;
+        margin: 0 max(76px, calc(env(safe-area-inset-left, 0px) + 64px)) 18px;
+      }
+      .zv-frame {
+        position: relative;
+        flex: none;
+        transform-origin: center center;
+        will-change: transform;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+        background: #fff;
+        cursor: zoom-in;
+      }
+      #zv.zoomed .zv-frame {
+        cursor: grab;
+      }
+      #zv.grabbing .zv-frame {
+        cursor: grabbing;
+      }
+      .zv-frame canvas,
+      .zv-frame img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-user-drag: none;
+      }
+      .zv-frame img {
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+      .zv-frame img.ok {
+        opacity: 1;
+      }
+      .zv-nav {
+        position: absolute;
+        top: 50%;
+        z-index: 2;
+        width: 54px;
+        height: 54px;
+        margin-top: 20px;
+      }
+      .zv-prev {
+        left: max(14px, env(safe-area-inset-left, 0px));
+      }
+      .zv-next {
+        right: max(14px, env(safe-area-inset-right, 0px));
+      }
+      .zv-nav svg {
+        width: 24px;
+        height: 24px;
+      }
+      #zv.single .zv-nav {
+        display: none;
+      }
+      .zv-fiche {
+        flex: none;
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 0 max(16px, env(safe-area-inset-right, 0px)) 26px
+          max(16px, env(safe-area-inset-left, 0px));
+        overflow: hidden;
+      }
+      .zv-fiche.scrollx {
+        overflow-x: auto;
+        align-items: flex-start;
+        -webkit-overflow-scrolling: touch;
+      }
+      .zv-fl {
+        margin: 0;
+        font: 400 10px/1 var(--ui);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.6);
+      }
+      .zv-fiche.scrollx .zv-fl {
+        position: sticky;
+        left: 0;
+      }
+      .zv-fbox {
+        position: relative;
+        flex: none;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+      }
+      .zv-fbox canvas,
+      .zv-fbox img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-user-drag: none;
+      }
+      .zv-fbox img {
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+      .zv-fbox img.ok {
+        opacity: 1;
+      }
+      .zv-fiche.canbig .zv-fbox {
+        cursor: zoom-in;
+      }
+      .zv-fiche.big .zv-fbox {
+        cursor: zoom-out;
+      }
+      .zv-fiche.canbig .zv-fl::after {
+        content: " · toucher pour agrandir";
+        letter-spacing: 0.12em;
+        text-transform: none;
+      }
+      #zv:not(.nofiche) .zv-stage {
+        margin-bottom: 14px;
+      }
+      #zv:not(.nofiche) .zv-hint {
+        display: none;
+      }
+      .zv-hint {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: max(6px, env(safe-area-inset-bottom, 0px));
+        text-align: center;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        color: rgba(255, 255, 255, 0.45);
+        pointer-events: none;
+      }
+      .zv-hot {
+        position: fixed;
+        z-index: 20;
+        pointer-events: none;
+        border-radius: 4px;
+        box-shadow:
+          0 0 0 2px rgba(255, 255, 255, 0.95),
+          0 0 0 6px rgba(0, 0, 0, 0.12),
+          0 10px 30px rgba(0, 0, 0, 0.18);
+        transition: all 0.12s ease;
+      }
+      .zv-tip {
+        position: fixed;
+        z-index: 30;
+        left: 50%;
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+        transform: translate(-50%, 10px);
+        opacity: 0;
+        transition:
+          opacity 0.35s,
+          transform 0.35s;
+        background: rgba(14, 11, 20, 0.82);
+        color: #fff;
+        font: 400 12px/1 var(--ui);
+        letter-spacing: 0.1em;
+        padding: 12px 18px;
+        border-radius: 999px;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      .zv-tip.on {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      @media (max-width: 700px) {
+        .zv-stage {
+          margin: 0 0 54px;
+        }
+        #zv:not(.nofiche) .zv-stage {
+          margin-bottom: 10px;
+        }
+        #zv:not(.nofiche) .zv-nav {
+          top: 30%;
+          bottom: auto;
+          width: 42px;
+          height: 42px;
+          background: rgba(14, 11, 20, 0.55);
+        }
+        .zv-fiche {
+          padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+        }
+        .zv-nav {
+          top: auto;
+          bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+          margin: 0;
+          width: 48px;
+          height: 48px;
+        }
+        .zv-prev {
+          left: max(16px, env(safe-area-inset-left, 0px));
+        }
+        .zv-next {
+          right: max(16px, env(safe-area-inset-right, 0px));
+        }
+        .zv-tools {
+          gap: 4px;
+        }
+        .zv-b {
+          width: 40px;
+          height: 40px;
+        }
+        .zv-close {
+          width: 46px;
+          height: 46px;
+          margin-left: 4px;
+        }
+        .zv-pct {
+          min-width: 46px;
+          font-size: 11px;
+        }
+        .zv-hint {
+          display: none;
+        }
+        .zv-cat {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 420px) {
+        .zv-pct,
+        [data-a="fit"] {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ACCUEIL -->
+    <section id="home" class="view" aria-label="Accueil FeelHome">
+      <img class="group" src="logos/feelhome.png" alt="FeelHome" />
+      <p class="kicker">Nos marques · E-catalogues</p>
+      <div class="brands" id="brands"></div>
+      <p class="hint">Touchez une marque pour ouvrir ses catalogues</p>
+    </section>
+
+    <!-- PAGE MARQUE -->
+    <section
+      id="brandview"
+      class="view themed"
+      hidden
+      aria-label="Catalogues de la marque"
+    >
+      <div class="bar">
+        <button class="pill" id="b-home">&#8592; Accueil</button>
+        <div class="spacer"></div>
+        <span class="fh" role="img" aria-label="FeelHome"></span>
+      </div>
+      <div class="content">
+        <img class="blogo" id="b-logo" alt="" />
+        <div class="cats" id="cats"></div>
+      </div>
+    </section>
+
+    <!-- LISEUSE -->
+    <section id="viewer" class="view themed" hidden aria-label="Catalogue">
+      <div class="bar">
+        <button class="pill" id="v-back">
+          &#8592; <span id="v-brand">Marque</span>
+        </button>
+        <button class="pill" id="v-home">Accueil</button>
+        <h1 class="title" id="v-title"></h1>
+        <div class="spacer"></div>
+        <a class="pill dl" id="v-dl" href="#" download hidden
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" /></svg
+          ><span class="dl-t">Télécharger le catalogue</span
+          ><span class="dl-s">PDF</span></a
+        >
+        <img class="logo" id="v-logo" alt="" />
+      </div>
+      <nav class="secs" id="secs" aria-label="Rubriques"></nav>
+      <main class="stage"><div id="book"></div></main>
+      <div class="nav">
+        <button id="prev" aria-label="Page précédente">&#8592;</button>
+        <div class="count" id="count">01 / 01</div>
+        <button id="next" aria-label="Page suivante">&#8594;</button>
+      </div>
+    </section>
+
+    <script src="page-flip.browser.js"></script>
+    <script src="zoom.js"></script>
+    <script src="fiches.js"></script>
+    <script>
+      // ------------------------------------------------------------ données
+      const BRANDS = [
+        {
+          id: "venezia",
+          name: "Venezia",
+          logo: "logos/venezia.png",
+          blogo: "logos/venezia_brand.png",
+          bg: "#CD1C16",
+          ink: "#FFFFFF",
+          cats: [
+            {
+              id: "vz",
+              name: "Électroménager",
+              n: 66,
+              pdf: "Catalogue_VENEZIA.pdf",
+              prefix: "p/vz-",
+              secs: [
+                ["Climatiseurs", 2],
+                ["Cuisinières", 3],
+                ["TV", 8],
+                ["Distributeurs d\u2019eau", 9],
+                ["Congélateurs", 11],
+                ["Lave-vaisselle", 13],
+                ["Réfrigérateurs", 15],
+                ["Machines à laver", 18],
+                ["Fours & micro-ondes", 21],
+                ["Hottes", 26],
+                ["Chauffage", 27],
+                ["Petit électroménager", 29],
+                ["Aspirateurs", 35],
+                ["Ventilateurs", 37],
+                ["Chauffe-eau", 46],
+                ["Plaques de cuisson", 52],
+                ["Ustensiles", 57],
+              ],
+            },
+          ],
+        },
+        {
+          id: "cosana",
+          name: "Cosana",
+          logo: "logos/cosana.png",
+          blogo: "logos/cosana_brand.png",
+          bg: "#C9B8A4",
+          ink: "#000000",
+          cats: [
+            {
+              id: "cf",
+              name: "Canapés & Fauteuils",
+              n: 59,
+              pdf: "Catalogue_COSANA_Canapes_Fauteuils.pdf",
+              prefix: "p/cf-",
+              secs: [
+                ["Sommaire", 2],
+                ["Canapés", 4],
+                ["Fauteuils", 24],
+                ["Salons", 37],
+              ],
+            },
+            {
+              id: "sam",
+              name: "Salle à manger",
+              n: 22,
+              pdf: "Catalogue_COSANA_Salle_a_manger.pdf",
+              prefix: "p/sam-",
+              secs: [
+                ["Sommaire", 2],
+                ["Tables à manger", 3],
+                ["Chaises", 15],
+                ["Consoles", 19],
+              ],
+            },
+            {
+              id: "tb",
+              name: "Tables basses",
+              n: 16,
+              pdf: "Catalogue_COSANA_Tables_basses.pdf",
+              prefix: "p/tb-",
+              secs: [
+                ["Sommaire", 2],
+                ["Tables basses", 3],
+                ["Ensembles", 6],
+                ["Bouts de canapé", 9],
+              ],
+            },
+            {
+              id: "bc",
+              name: "Bureaux & Chaises",
+              n: 26,
+              pdf: "Catalogue_COSANA_Bureaux_Chaises.pdf",
+              prefix: "p/bc-",
+              secs: [
+                ["Sommaire", 2],
+                ["Bureaux de direction", 3],
+                ["Bureaux", 10],
+                ["Tables de réunion", 15],
+                ["Chaises de bureau", 20],
+              ],
+            },
+          ],
+        },
+        {
+          id: "andlight",
+          name: "And Light",
+          logo: "logos/andlight.png",
+          blogo: "logos/andlight_brand.png",
+          bg: "#00353D",
+          ink: "#F1E6E0",
+          cats: [
+            {
+              id: "lm01",
+              src: "lm",
+              pdf: "Catalogue_ANDLIGHT.pdf",
+              name: "Abat-jour",
+              pages: [
+                3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 136,
+              ],
+              prefix: "p/lm-",
+              digits: 3,
+              secs: [],
+            },
+            {
+              id: "lm02",
+              src: "lm",
+              pdf: "Catalogue_ANDLIGHT.pdf",
+              name: "Appliques",
+              pages: [19, 20, 21, 136],
+              prefix: "p/lm-",
+              digits: 3,
+              secs: [],
+            },
+            {
+              id: "lm03",
+              src: "lm",
+              pdf: "Catalogue_ANDLIGHT.pdf",
+              name: "Classic",
+              pages: [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 136],
+              prefix: "p/lm-",
+              digits: 3,
+              secs: [],
+            },
+            {
+              id: "lm04",
+              src: "lm",
+              pdf: "Catalogue_ANDLIGHT.pdf",
+              name: "Enfants",
+              pages: [
+                33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 136,
+              ],
+              prefix: "p/lm-",
+              digits: 3,
+              secs: [],
+            },
+            {
+              id: "lm05",
+              src: "lm",
+              pdf: "Catalogue_ANDLIGHT.pdf",
+              name: "Filfil",
+              pages: [47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 136],
+              prefix: "p/lm-",
+              digits: 3,
+              secs: [],
+            },
+            {
+              id: "lm06",
+              src: "lm",
+              pdf: "Catalogue_ANDLIGHT.pdf",
+              name: "Grand format",
+              pages: [57, 58, 59, 136],
+              prefix: "p/lm-",
+              digits: 3,
+              secs: [],
+            },
+            {
+              id: "lm07",
+              src: "lm",
+              pdf: "Catalogue_ANDLIGHT.pdf",
+              name: "Premium",
+              pages: [60, 61, 62, 63, 64, 65, 136],
+              prefix: "p/lm-",
+              digits: 3,
+              secs: [],
+            },
+            {
+              id: "lm08",
+              src: "lm",
+              pdf: "Catalogue_ANDLIGHT.pdf",
+              name: "Suspensions couloir",
+              pages: [
+                66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81,
+                82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 136,
+              ],
+              prefix: "p/lm-",
+              digits: 3,
+              secs: [],
+            },
+            {
+              id: "lm09",
+              src: "lm",
+              pdf: "Catalogue_ANDLIGHT.pdf",
+              name: "Suspensions individuelles",
+              pages: [
+                92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105,
+                106, 107, 108, 109, 110, 111, 112, 113, 114, 136,
+              ],
+              prefix: "p/lm-",
+              digits: 3,
+              secs: [],
+            },
+            {
+              id: "lm10",
+              src: "lm",
+              pdf: "Catalogue_ANDLIGHT.pdf",
+              name: "Suspensions modernes",
+              pages: [
+                115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127,
+                128, 129, 130, 131, 132, 136,
+              ],
+              prefix: "p/lm-",
+              digits: 3,
+              secs: [],
+            },
+          ],
+        },
+        {
+          id: "tapisdesign",
+          name: "TapisDesign",
+          logo: "logos/tapisdesign.png",
+          blogo: "logos/tapisdesign_brand.png",
+          bg: "#8E1E13",
+          ink: "#FFFAF5",
+          cats: [
+            {
+              id: "td",
+              name: "Catalogue des collections",
+              n: 56,
+              pdf: "Catalogue_TAPIS_DESIGN.pdf",
+              prefix: "p/td-",
+              secs: [
+                ["Univers", 2],
+                ["Sommaire", 5],
+                ["Classiques & artisanales", 6],
+                ["Modernes", 21],
+                ["Originales", 32],
+                ["Premium", 42],
+                ["Infos commerciales", 52],
+                ["Contact", 55],
+              ],
+            },
+          ],
+        },
+        {
+          id: "medcarpet",
+          name: "Med Carpet",
+          logo: "logos/medcarpet.png",
+          blogo: "logos/medcarpet_brand.png",
+          bg: "#FFFFFF",
+          ink: "#4A4A4A",
+          cats: [
+            {
+              id: "mc",
+              name: "Tapis tissé & artisanaux",
+              n: 32,
+              pdf: "Catalogue_MED_CARPET.pdf",
+              prefix: "p/mc-",
+              secs: [
+                ["À propos", 2],
+                ["Sommaire", 3],
+                ["Guide des tailles", 4],
+                ["Kashan & Harir", 5],
+                ["Shrink Soft PDB", 14],
+                ["Moquettes", 19],
+                ["Anti-tache", 22],
+                ["Contact", 32],
+              ],
+            },
+          ],
+        },
+      ];
+      const pad = (n) => String(n).padStart(2, "0");
+      const $ = (id) => document.getElementById(id);
+      const views = {
+        home: $("home"),
+        brand: $("brandview"),
+        viewer: $("viewer"),
+      };
+      let curBrand = null,
+        curCat = null;
+      function show(v) {
+        Object.entries(views).forEach(([k, el]) => (el.hidden = k !== v));
+      }
+
+      // ------------------------------------------------------------ accueil
+      BRANDS.forEach((b) => {
+        const btn = document.createElement("button");
+        btn.className = "brand";
+        btn.setAttribute("aria-label", b.name);
+        const n = b.cats.length;
+        btn.style.background = b.bg;
+        btn.style.color = b.ink;
+        btn.innerHTML = `<img src="${b.blogo}" alt=""><span class="meta ${n ? "" : "soon"}">${n ? n + " catalogue" + (n > 1 ? "s" : "") : "Bientôt disponible"}</span>`;
+        btn.addEventListener("click", () => openBrand(b));
+        $("brands").appendChild(btn);
+      });
+      function goHome() {
+        window.zvClose && zvClose();
+        closeBook();
+        show("home");
+      }
+      $("b-home").addEventListener("click", goHome);
+      $("v-home").addEventListener("click", goHome);
+
+      // ------------------------------------------------------------ page marque
+      function openBrand(b) {
+        curBrand = b;
+        closeBook();
+        [views.brand, views.viewer].forEach((v) => {
+          v.style.setProperty("--bbg", b.bg);
+          v.style.setProperty("--bink", b.ink);
+        });
+        document
+          .querySelector("meta[name=theme-color]")
+          ?.setAttribute("content", b.bg);
+        $("b-logo").src = b.blogo;
+        $("b-logo").alt = b.name;
+        const box = $("cats");
+        box.innerHTML = "";
+        box.classList.toggle("many", b.cats.length > 4);
+        if (!b.cats.length) {
+          box.innerHTML = `<div class="soonbox"><h2>${b.name}</h2><p>Le catalogue ${b.name} sera bientôt disponible sur cet écran.<br>Demandez la documentation à votre conseiller.</p></div>`;
+        }
+        b.cats.forEach((c) => {
+          const el = document.createElement("button");
+          el.className = "cat";
+          el.innerHTML = `<img class="cover" src="${urls(c)[0]}" alt=""><span class="name">${c.name}</span><span class="pages">${c.n} pages</span>`;
+          el.addEventListener("click", () => openCat(c));
+          box.appendChild(el);
+        });
+        show("brand");
+        if (b.cats.length === 1) openCat(b.cats[0]);
+      }
+      $("v-back").addEventListener("click", () =>
+        curBrand.cats.length === 1 ? goHome() : openBrand(curBrand),
+      );
+
+      // ------------------------------------------------------------ liseuse
+      const book = $("book"),
+        countEl = $("count"),
+        prev = $("prev"),
+        next = $("next"),
+        secsEl = $("secs");
+      const RATIO = 1404 / 993;
+      const isTouch =
+        window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+      let pf = null,
+        idx = 0,
+        lastW = 0;
+      const urls = (c) =>
+        (c.pages || Array.from({ length: c.n }, (_, i) => i + 1)).map(
+          (k) => c.prefix + String(k).padStart(c.digits || 2, "0") + ".jpg",
+        );
+      BRANDS.forEach((b) =>
+        b.cats.forEach((c) => {
+          if (c.pages) c.n = c.pages.length;
+        }),
+      );
+
+      function update() {
+        if (!curCat) return;
+        countEl.textContent = pad(idx + 1) + " / " + pad(curCat.n);
+        prev.disabled = idx <= 0;
+        next.disabled = idx >= curCat.n - 1;
+        let act = null;
+        secsEl.querySelectorAll("button").forEach((b) => {
+          if (+b.dataset.page - 1 <= idx + (pf && pf.double ? 1 : 0)) act = b;
+        });
+        secsEl
+          .querySelectorAll("button")
+          .forEach((b) => b.setAttribute("aria-current", String(b === act)));
+      }
+      function closeBook() {
+        try {
+          pf && pf.destroy();
+        } catch (e) {}
+        pf = null;
+        book.innerHTML = "";
+      }
+
+      function openCat(c) {
+        curCat = c;
+        $("v-title").textContent = c.name;
+        $("v-brand").textContent = curBrand.name;
+        $("v-logo").src = curBrand.blogo;
+        $("v-logo").alt = curBrand.name;
+        const dl = $("v-dl"); // PDF original du catalogue (dossier pdf/)
+        dl.hidden = !c.pdf || window.NO_PDF === true;
+        if (c.pdf) {
+          dl.href = "pdf/" + c.pdf;
+          dl.setAttribute("download", c.pdf);
+          dl.title = "Télécharger " + c.pdf;
+          dl.setAttribute(
+            "aria-label",
+            "Télécharger le catalogue " +
+              curBrand.name +
+              " " +
+              c.name +
+              " (PDF)",
+          );
+        }
+        secsEl.innerHTML = "";
+        (c.secs || []).forEach(([label, page]) => {
+          const b = document.createElement("button");
+          b.textContent = label;
+          b.dataset.page = page;
+          b.addEventListener("click", () => jump(page - 1));
+          secsEl.appendChild(b);
+        });
+        show("viewer");
+        requestAnimationFrame(() => build(0));
+      }
+
+      function build(startAt) {
+        closeBook();
+        lastW = book.clientWidth;
+        if (isTouch || book.clientWidth < 700 || !window.St || !St.PageFlip) {
+          mobileViewer(startAt);
+          return;
+        }
+        const el = document.createElement("div");
+        el.className = "flip";
+        book.appendChild(el);
+        try {
+          const pw = Math.floor(
+              Math.min(book.clientWidth / 2, book.clientHeight / RATIO),
+            ),
+            ph = Math.floor(pw * RATIO);
+          el.style.width = pw * 2 + "px";
+          el.style.height = ph + "px";
+          pf = new St.PageFlip(el, {
+            width: pw,
+            height: ph,
+            size: "fixed",
+            maxShadowOpacity: 0.35,
+            showCover: true,
+            usePortrait: false,
+            mobileScrollSupport: false,
+            flippingTime: 800,
+          });
+          pf.loadFromImages(urls(curCat));
+          pf.double = true;
+          if (startAt) {
+            pf.turnToPage(startAt);
+          }
+          idx = startAt || 0;
+          pf.on("flip", (e) => {
+            idx = e.data;
+            update();
+          });
+          update();
+        } catch (e) {
+          book.innerHTML = "";
+          mobileViewer(startAt);
+        }
+      }
+
+      function mobileViewer(startAt) {
+        const pw = Math.floor(
+            Math.min(book.clientWidth, book.clientHeight / RATIO),
+          ),
+          ph = Math.floor(pw * RATIO);
+        const box = document.createElement("div");
+        box.className = "mview";
+        box.style.width = pw + "px";
+        box.style.height = ph + "px";
+        const A = document.createElement("img"),
+          B = document.createElement("img");
+        A.alt = B.alt = "Page du catalogue";
+        A.className = "top";
+        B.className = "under";
+        box.append(A, B);
+        book.appendChild(box);
+        const list = urls(curCat),
+          n = list.length;
+        let busy = false,
+          cur = A,
+          other = B;
+        idx = Math.min(startAt || 0, n - 1);
+        const preload = (i) => {
+          if (i >= 0 && i < n) {
+            const im = new Image();
+            im.src = list[i];
+          }
+        };
+        cur.src = list[idx];
+        preload(idx + 1);
+        update();
+        const done = (el, fn) => {
+          let ok = false;
+          const f = () => {
+            if (!ok) {
+              ok = true;
+              fn();
+            }
+          };
+          el.addEventListener("transitionend", f, { once: true });
+          setTimeout(f, 520);
+        };
+        function go(dir) {
+          const j = idx + dir;
+          if (busy || j < 0 || j >= n) return;
+          busy = true;
+          if (dir > 0) {
+            other.style.transition = "none";
+            other.style.transform = "none";
+            other.style.opacity = 1;
+            other.src = list[j];
+            other.className = "under";
+            cur.className = "top";
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                cur.style.transition = "";
+                cur.style.transform = "rotateY(-100deg)";
+                cur.style.opacity = 0;
+                done(cur, () => {
+                  cur.style.transition = "none";
+                  [cur, other] = [other, cur];
+                  cur.className = "top";
+                  other.className = "under";
+                  other.style.transform = "none";
+                  other.style.opacity = 1;
+                  idx = j;
+                  update();
+                  preload(j + 1);
+                  busy = false;
+                });
+              }),
+            );
+          } else {
+            other.style.transition = "none";
+            other.src = list[j];
+            other.className = "top";
+            cur.className = "under";
+            other.style.transform = "rotateY(-100deg)";
+            other.style.opacity = 0;
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                other.style.transition = "";
+                other.style.transform = "none";
+                other.style.opacity = 1;
+                [cur, other] = [other, cur];
+                done(cur, () => {
+                  idx = j;
+                  update();
+                  preload(j - 1);
+                  busy = false;
+                });
+              }),
+            );
+          }
+        }
+        let x0 = null,
+          y0 = null;
+        box.addEventListener(
+          "touchstart",
+          (e) => {
+            x0 = e.touches[0].clientX;
+            y0 = e.touches[0].clientY;
+          },
+          { passive: true },
+        );
+        box.addEventListener(
+          "touchend",
+          (e) => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0,
+              dy = e.changedTouches[0].clientY - y0;
+            x0 = null;
+            if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy))
+              go(dx < 0 ? 1 : -1);
+            else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+              if (
+                window.zvTap &&
+                zvTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY)
+              )
+                return;
+              const r = box.getBoundingClientRect();
+              go(e.changedTouches[0].clientX > r.left + r.width / 2 ? 1 : -1);
+            }
+          },
+          { passive: true },
+        );
+        box.addEventListener("click", (e) => {
+          if (isTouch) return;
+          if (window.zvTap && zvTap(e.clientX, e.clientY)) return;
+          const r = box.getBoundingClientRect();
+          go(e.clientX > r.left + r.width / 2 ? 1 : -1);
+        });
+        pf = {
+          flipNext() {
+            go(1);
+          },
+          flipPrev() {
+            go(-1);
+          },
+          destroy() {},
+          jumpTo(i) {
+            if (busy) return;
+            idx = Math.max(0, Math.min(n - 1, i));
+            [A, B].forEach((im) => {
+              im.style.transition = "none";
+              im.style.transform = "none";
+              im.style.opacity = 1;
+            });
+            cur.src = list[idx];
+            cur.className = "top";
+            other.className = "under";
+            preload(idx + 1);
+            update();
+          },
+        };
+      }
+
+      function jump(i) {
+        if (!pf) return;
+        if (pf.jumpTo) {
+          pf.jumpTo(i);
+          return;
+        }
+        try {
+          pf.turnToPage(i);
+        } catch (e) {}
+        idx = i;
+        update();
+      }
+      prev.addEventListener("click", () => pf && pf.flipPrev());
+      next.addEventListener("click", () => pf && pf.flipNext());
+      document.addEventListener("keydown", (e) => {
+        if (views.viewer.hidden) return;
+        if (e.key === "ArrowRight") pf && pf.flipNext();
+        if (e.key === "ArrowLeft") pf && pf.flipPrev();
+        if (e.key === "Escape") openBrand(curBrand);
+      });
+      let rt;
+      window.addEventListener("resize", () => {
+        clearTimeout(rt);
+        rt = setTimeout(() => {
+          if (!views.viewer.hidden && Math.abs(book.clientWidth - lastW) > 40)
+            build(idx);
+        }, 300);
+      });
+
+      // ------------------------------------------------------------ borne : retour à l'accueil après 3 min sans activité
+      let idle;
+      const IDLE_MS = 180000;
+      const resetIdle = () => {
+        clearTimeout(idle);
+        idle = setTimeout(() => {
+          if (views.home.hidden) goHome();
+        }, IDLE_MS);
+      };
+      ["pointerdown", "keydown", "touchstart", "wheel"].forEach((ev) =>
+        document.addEventListener(ev, resetIdle, { passive: true }),
+      );
+      resetIdle();
+    </script>
+
+    <script src="zoom-viewer.js"></script>
+    <script>
+      // Application installable : enregistre le catalogue sur l'appareil (hors ligne) quand le site est hébergé.
+      if (
+        "serviceWorker" in navigator &&
+        (location.protocol === "https:" || location.hostname === "localhost")
+      ) {
+        try {
+          navigator.serviceWorker.register("sw.js").catch(() => {});
+        } catch (e) {}
+      }
+    </script>
+  </body>
+</html>
